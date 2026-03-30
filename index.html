@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Vega-Lite · Assignment 3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+
+  <style>
+    :root {
+      --ink:       #0f0e17;
+      --paper:     #faf9f6;
+      --cream:     #f2ede4;
+      --accent:    #e8562a;
+      --accent2:   #2a7ae8;
+      --gold:      #c9a84c;
+      --green:     #2aad7a;
+      --sidebar-w: 240px;
+      --radius:    16px;
+      --shadow:    0 8px 40px rgba(15,14,23,.10);
+      --font-head: 'Playfair Display', serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--paper);
+      color: var(--ink);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── GRAIN OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0;
+      width: var(--sidebar-w);
+      height: 100vh;
+      background: var(--ink);
+      color: #fff;
+      display: flex; flex-direction: column;
+      padding: 36px 24px;
+      z-index: 100;
+      overflow-y: auto;
+    }
+    .sidebar-logo {
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      line-height: 1.2;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .sidebar-logo span { color: var(--accent); }
+    .sidebar-sub {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,.45);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 40px;
+      font-weight: 500;
+    }
+    .nav-section {
+      font-size: 0.62rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.35);
+      font-weight: 600;
+      margin-bottom: 10px;
+      margin-top: 28px;
+    }
+    .nav-section:first-of-type { margin-top: 0; }
+    .nav-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: rgba(255,255,255,.65);
+      text-decoration: none;
+      font-size: 0.83rem;
+      font-weight: 400;
+      transition: background .15s, color .15s;
+      margin-bottom: 2px;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: rgba(255,255,255,.08);
+      color: #fff;
+    }
+    .nav-num {
+      width: 20px; height: 20px;
+      border-radius: 4px;
+      background: rgba(255,255,255,.1);
+      display: grid; place-items: center;
+      font-size: 0.65rem;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255,255,255,.1);
+      font-size: 0.7rem;
+      color: rgba(255,255,255,.3);
+      line-height: 1.6;
+    }
+
+    /* ── MAIN ── */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 56px 60px;
+      position: relative; z-index: 1;
+      max-width: calc(100vw - var(--sidebar-w));
+    }
+
+    /* ── HERO ── */
+    .hero { margin-bottom: 64px; }
+    .hero-eyebrow {
+      font-size: 0.72rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-family: var(--font-head);
+      font-size: clamp(2.4rem, 4vw, 3.8rem);
+      line-height: 1.1;
+      color: var(--ink);
+      max-width: 640px;
+      margin-bottom: 20px;
+    }
+    .hero p {
+      color: rgba(15,14,23,.55);
+      font-size: 1.05rem;
+      max-width: 520px;
+      line-height: 1.7;
+    }
+
+    /* ── STAT CARDS ── */
+    .stats-row {
+      display: flex; gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 72px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid rgba(15,14,23,.07);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      flex: 1; min-width: 160px;
+      box-shadow: var(--shadow);
+      position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .stat-card:nth-child(1)::before { background: var(--accent); }
+    .stat-card:nth-child(2)::before { background: var(--accent2); }
+    .stat-card:nth-child(3)::before { background: var(--gold); }
+    .stat-card:nth-child(4)::before { background: var(--green); }
+    .stat-label {
+      font-size: 0.68rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(15,14,23,.45);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font-family: var(--font-head);
+      font-size: 1.9rem;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .stat-sub {
+      font-size: 0.75rem;
+      color: rgba(15,14,23,.4);
+      margin-top: 4px;
+    }
+
+    /* ── SECTION HEADER ── */
+    .section-header {
+      display: flex; align-items: baseline; gap: 16px;
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--cream);
+    }
+    .section-header h2 {
+      font-family: var(--font-head);
+      font-size: 2rem;
+    }
+    .section-badge {
+      font-size: 0.65rem;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 100px;
+    }
+    .badge-part1 { background: rgba(232,86,42,.12); color: var(--accent); }
+    .badge-part2 { background: rgba(42,122,232,.12); color: var(--accent2); }
+
+    /* ── CHART GRID ── */
+    .charts-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      margin-bottom: 80px;
+    }
+
+    .chart-card {
+      background: #fff;
+      border: 1px solid rgba(15,14,23,.07);
+      border-radius: var(--radius);
+      padding: 32px 36px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity .5s ease, transform .5s ease;
+    }
+    .chart-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .chart-meta {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 20px;
+    }
+    .chart-num {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      background: var(--cream);
+      display: grid; place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: rgba(15,14,23,.5);
+      flex-shrink: 0;
+    }
+    .chart-title {
+      font-family: var(--font-head);
+      font-size: 1.25rem;
+      color: var(--ink);
+    }
+
+    /* ── INTERACTION GUIDE (the new clearly visible panel) ── */
+    .interaction-guide {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, #f7f4ef 0%, #eee9e0 100%);
+      border-radius: 10px;
+      border-left: 3px solid var(--accent);
+    }
+    .interaction-guide.blue  { border-left-color: var(--accent2); }
+    .interaction-guide.green { border-left-color: var(--green); }
+    .interaction-guide.gold  { border-left-color: var(--gold); }
+
+    .ig-label {
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(15,14,23,.4);
+      width: 100%;
+      margin-bottom: 2px;
+    }
+
+    .ig-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid rgba(15,14,23,.08);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      color: var(--ink);
+      font-weight: 500;
+      box-shadow: 0 1px 4px rgba(15,14,23,.06);
+    }
+    .ig-step .ig-icon {
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .ig-step .ig-text { line-height: 1.35; }
+    .ig-step .ig-key {
+      display: inline-block;
+      background: var(--cream);
+      border: 1px solid rgba(15,14,23,.12);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: rgba(15,14,23,.65);
+      margin-left: 2px;
+    }
+    .ig-result {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(232,86,42,.06);
+      border: 1px solid rgba(232,86,42,.18);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      color: #9b3318;
+      font-weight: 500;
+    }
+    .ig-result.blue  { background: rgba(42,122,232,.06); border-color: rgba(42,122,232,.18); color: #1a4d9e; }
+    .ig-result.green { background: rgba(42,173,122,.06); border-color: rgba(42,173,122,.18); color: #1a6e4c; }
+    .ig-result.gold  { background: rgba(201,168,76,.10); border-color: rgba(201,168,76,.25); color: #7a5e1a; }
+
+    .chart-inner {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    /* ── DASHBOARD ── */
+    .dashboard-card {
+      background: #fff;
+      border: 1px solid rgba(15,14,23,.07);
+      border-radius: var(--radius);
+      padding: 36px 40px;
+      box-shadow: 0 16px 60px rgba(15,14,23,.12);
+      overflow-x: auto;
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .dashboard-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Dashboard interaction guide — wider */
+    .dash-guide {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .dash-guide-item {
+      background: linear-gradient(135deg, #f7f4ef 0%, #eee9e0 100%);
+      border-radius: 10px;
+      padding: 14px 16px;
+      border-left: 3px solid transparent;
+    }
+    .dash-guide-item:nth-child(1) { border-left-color: var(--accent); }
+    .dash-guide-item:nth-child(2) { border-left-color: var(--accent2); }
+    .dash-guide-item:nth-child(3) { border-left-color: var(--green); }
+    .dash-guide-item:nth-child(4) { border-left-color: var(--gold); }
+    .dgi-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: rgba(15,14,23,.45);
+      margin-bottom: 6px;
+    }
+    .dgi-steps { display: flex; flex-direction: column; gap: 5px; }
+    .dgi-step {
+      display: flex; align-items: flex-start; gap: 7px;
+      font-size: 0.79rem;
+      color: var(--ink);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .dgi-step .dg-icon { font-size: 0.9rem; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .hero       { animation: fadeUp .7s ease both; }
+    .stats-row  { animation: fadeUp .7s .15s ease both; }
+
+    /* ── VEGA tooltip fix ── */
+    .vega-tooltip { font-family: var(--font-body) !important; }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">Vega<span>·</span>Lite</div>
+  <div class="sidebar-sub">Assignment 3 &nbsp;·&nbsp; Tables</div>
+
+  <div class="nav-section">Part 1 — Individual</div>
+  <a class="nav-link" href="#vis1"><span class="nav-num">01</span>Donut Chart</a>
+  <a class="nav-link" href="#vis2"><span class="nav-num">02</span>Streamgraph</a>
+  <a class="nav-link" href="#vis3"><span class="nav-num">03</span>Trellis Histogram</a>
+  <a class="nav-link" href="#vis4"><span class="nav-num">04</span>Scatterplot</a>
+  <a class="nav-link" href="#vis5"><span class="nav-num">05</span>Bar Chart</a>
+
+  <div class="nav-section">Part 2 — Dashboard</div>
+  <a class="nav-link" href="#dashboard"><span class="nav-num">★</span>Multiview</a>
+
+  <div class="sidebar-footer">
+    Sales data &nbsp;·&nbsp; 2021–2022<br>
+    43 transactions across 3 regions
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow">Visualization · Assignment 3</div>
+    <h1>Visualizing Sales Tables</h1>
+    <p>Five interactive charts exploring two years of sales data across regions, reps, and product lines — unified in a linked multiview dashboard.</p>
+  </div>
+
+  <!-- STAT SUMMARY -->
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Revenue</div>
+      <div class="stat-value" id="stat-revenue">$0</div>
+      <div class="stat-sub">All regions combined</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Transactions</div>
+      <div class="stat-value">43</div>
+      <div class="stat-sub">Jan 2021 – Dec 2022</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Top Item</div>
+      <div class="stat-value" id="stat-topitem" style="font-size:1.3rem;padding-top:6px">—</div>
+      <div class="stat-sub">By total revenue</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Top Rep</div>
+      <div class="stat-value" id="stat-toprep" style="font-size:1.3rem;padding-top:6px">—</div>
+      <div class="stat-sub">By total revenue</div>
+    </div>
+  </div>
+
+  <!-- PART 1 HEADER -->
+  <div class="section-header">
+    <h2>Individual Charts</h2>
+    <span class="section-badge badge-part1">Part 1</span>
+  </div>
+
+  <div class="charts-grid">
+
+    <!-- 1. DONUT -->
+    <div class="chart-card" id="vis1">
+      <div class="chart-meta">
+        <div class="chart-num">01</div>
+        <div class="chart-title">Donut Chart — Revenue by Sales Rep</div>
+      </div>
+
+      <!-- INTERACTION GUIDE -->
+      <div class="interaction-guide">
+        <div class="ig-label">⚡ How to interact</div>
+        <div class="ig-step">
+          <span class="ig-icon">🖱️</span>
+          <span class="ig-text"><strong>Hover</strong> over any slice to expand it and see exact revenue</span>
+        </div>
+        <div class="ig-result">
+          ✦ Hovered slice grows outward + tooltip shows Rep name &amp; revenue
+        </div>
+      </div>
+
+      <div class="chart-inner" id="donut-inner"></div>
+    </div>
+
+    <!-- 2. STREAMGRAPH -->
+    <div class="chart-card" id="vis2">
+      <div class="chart-meta">
+        <div class="chart-num">02</div>
+        <div class="chart-title">Streamgraph — Revenue over Time by Item</div>
+      </div>
+
+      <div class="interaction-guide blue">
+        <div class="ig-label">⚡ How to interact</div>
+        <div class="ig-step">
+          <span class="ig-icon">🖱️</span>
+          <span class="ig-text"><strong>Scroll / pinch</strong> on the chart to zoom into a time period</span>
+        </div>
+        <div class="ig-step">
+          <span class="ig-icon">↔️</span>
+          <span class="ig-text"><strong>Click &amp; drag</strong> left or right to pan through dates</span>
+        </div>
+        <div class="ig-step">
+          <span class="ig-icon">🎯</span>
+          <span class="ig-text"><strong>Hover</strong> over any stream band to see Item &amp; revenue tooltip</span>
+        </div>
+        <div class="ig-result blue">
+          ✦ The time axis rescales — zoom in to inspect individual months more clearly
+        </div>
+      </div>
+
+      <div class="chart-inner" id="stream-inner"></div>
+    </div>
+
+    <!-- 3. TRELLIS -->
+    <div class="chart-card" id="vis3">
+      <div class="chart-meta">
+        <div class="chart-num">03</div>
+        <div class="chart-title">Trellis Histogram — Units Sold per Item</div>
+      </div>
+
+      <div class="interaction-guide gold">
+        <div class="ig-label">⚡ How to interact</div>
+        <div class="ig-step">
+          <span class="ig-icon">🖱️</span>
+          <span class="ig-text"><strong>Hover</strong> over any bar to see the Units range &amp; frequency count</span>
+        </div>
+        <div class="ig-step">
+          <span class="ig-icon">📏</span>
+          <span class="ig-text"><strong>Hover</strong> over the <span style="color:var(--accent);font-weight:700">red dashed line</span> in each panel to see the mean Units value</span>
+        </div>
+        <div class="ig-result gold">
+          ✦ Each panel = one product. The dashed red line marks the average units sold for that item.
+        </div>
+      </div>
+
+      <div class="chart-inner" id="trellis-inner"></div>
+    </div>
+
+    <!-- 4. SCATTER -->
+    <div class="chart-card" id="vis4">
+      <div class="chart-meta">
+        <div class="chart-num">04</div>
+        <div class="chart-title">Scatterplot — Units vs Revenue, coloured by Region</div>
+      </div>
+
+      <div class="interaction-guide">
+        <div class="ig-label">⚡ How to interact</div>
+        <div class="ig-step">
+          <span class="ig-icon">⬜</span>
+          <span class="ig-text"><strong>Drag a rectangle</strong> anywhere on the chart to brush-select a group of points</span>
+        </div>
+        <div class="ig-step">
+          <span class="ig-icon">🖱️</span>
+          <span class="ig-text"><strong>Click a point</strong> to highlight all sales of that <strong>Item</strong> (hold <span class="ig-key">Shift</span> for multi-select)</span>
+        </div>
+        <div class="ig-step">
+          <span class="ig-icon">🎯</span>
+          <span class="ig-text"><strong>Hover</strong> over any point to see Rep, Region, Item, Units &amp; Revenue</span>
+        </div>
+        <div class="ig-result">
+          ✦ Brush → unselected points fade out, selected stay coloured by Region<br>
+          ✦ Click an Item → matching points grow larger with a dark border
+        </div>
+      </div>
+
+      <div class="chart-inner" id="scatter-inner"></div>
+    </div>
+
+    <!-- 5. BAR -->
+    <div class="chart-card" id="vis5">
+      <div class="chart-meta">
+        <div class="chart-num">05</div>
+        <div class="chart-title">Bar Chart — Revenue by Region</div>
+      </div>
+
+      <div class="interaction-guide green">
+        <div class="ig-label">⚡ How to interact</div>
+        <div class="ig-step">
+          <span class="ig-icon">🖱️</span>
+          <span class="ig-text"><strong>Click a bar</strong> to highlight that Region (others fade to 45% opacity)</span>
+        </div>
+        <div class="ig-step">
+          <span class="ig-icon">🖱️</span>
+          <span class="ig-text"><strong>Click again</strong> (or click empty space) to deselect and restore all bars</span>
+        </div>
+        <div class="ig-step">
+          <span class="ig-icon">🎯</span>
+          <span class="ig-text"><strong>Hover</strong> over any bar to see the exact total revenue for that region</span>
+        </div>
+        <div class="ig-result green">
+          ✦ Click East / Central / West to compare — selected bar stays full opacity
+        </div>
+      </div>
+
+      <div class="chart-inner" id="bar-inner"></div>
+    </div>
+
+  </div>
+
+  <!-- PART 2 HEADER -->
+  <div class="section-header" id="dashboard">
+    <h2>Multiview Dashboard</h2>
+    <span class="section-badge badge-part2">Part 2</span>
+  </div>
+
+  <div class="dashboard-card" id="vis-dashboard-card">
+
+    <!-- Dashboard interaction guides -->
+    <div class="dash-guide">
+      <div class="dash-guide-item">
+        <div class="dgi-title">🥯 Donut (top-left)</div>
+        <div class="dgi-steps">
+          <div class="dgi-step"><span class="dg-icon">🖱️</span>Hover a slice → it expands outward</div>
+          <div class="dgi-step"><span class="dg-icon">🎯</span>Tooltip shows Rep &amp; Revenue</div>
+        </div>
+      </div>
+      <div class="dash-guide-item">
+        <div class="dgi-title">📈 Streamgraph (top-right)</div>
+        <div class="dgi-steps">
+          <div class="dgi-step"><span class="dg-icon">↔️</span>Drag to pan through time</div>
+          <div class="dgi-step"><span class="dg-icon">🖱️</span>Scroll to zoom in/out</div>
+        </div>
+      </div>
+      <div class="dash-guide-item">
+        <div class="dgi-title">📊 Scatter (bottom-left)</div>
+        <div class="dgi-steps">
+          <div class="dgi-step"><span class="dg-icon">⬜</span>Drag a box to brush-select points</div>
+          <div class="dgi-step"><span class="dg-icon">🔗</span>Bar chart on the right updates live</div>
+        </div>
+      </div>
+      <div class="dash-guide-item">
+        <div class="dgi-title">🎛️ Global Filter (top)</div>
+        <div class="dgi-steps">
+          <div class="dgi-step"><span class="dg-icon">📌</span>Use the <strong>Region dropdown</strong> above the charts to filter all 5 views simultaneously</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-inner" id="vis-dashboard"></div>
+  </div>
+
+</main>
+
+<script>
+  // ── DATA ──
+  const rawData = `OrderDate,Region,Rep,Item,Units,Unit Cost,Total
+2021-01-06,East,Jones,Pencil,95,1.99,189.05
+2021-01-23,Central,Kivell,Binder,50,19.99,999.50
+2021-02-09,Central,Jardine,Pencil,36,4.99,179.64
+2021-02-26,Central,Gill,Pen,27,19.99,539.73
+2021-03-15,West,Sorvino,Pencil,56,2.99,167.44
+2021-04-01,East,Jones,Binder,60,4.99,299.40
+2021-04-18,Central,Andrews,Pencil,75,1.99,149.25
+2021-05-05,Central,Jardine,Pencil,90,4.99,449.10
+2021-05-22,West,Thompson,Pencil,32,1.99,63.68
+2021-06-08,East,Jones,Binder,60,8.99,539.40
+2021-06-25,Central,Morgan,Pencil,90,4.99,449.10
+2021-07-12,East,Howard,Binder,29,1.99,57.71
+2021-07-29,East,Parent,Binder,81,19.99,1619.19
+2021-08-15,East,Jones,Pencil,35,4.99,174.65
+2021-09-01,Central,Smith,Desk,2,125,250.00
+2021-09-18,East,Jones,Pen Set,16,15.99,255.84
+2021-10-05,Central,Morgan,Binder,28,8.99,251.72
+2021-10-22,East,Jones,Pen,64,8.99,575.36
+2021-11-08,East,Parent,Pen,15,19.99,299.85
+2021-11-25,Central,Kivell,Pen Set,96,4.99,479.04
+2021-12-12,Central,Smith,Pencil,67,1.29,86.43
+2021-12-29,East,Parent,Pen Set,74,15.99,1183.26
+2022-01-15,Central,Gill,Binder,46,8.99,413.54
+2022-02-01,Central,Smith,Binder,87,15,1305.00
+2022-02-18,East,Jones,Binder,4,4.99,19.96
+2022-03-07,West,Sorvino,Binder,7,19.99,139.93
+2022-03-24,Central,Jardine,Pen Set,50,4.99,249.50
+2022-04-10,Central,Andrews,Pencil,66,1.99,131.34
+2022-04-27,East,Howard,Pen,96,4.99,479.04
+2022-05-14,Central,Gill,Pencil,53,1.29,68.37
+2022-05-31,Central,Gill,Binder,80,8.99,719.20
+2022-06-17,Central,Kivell,Desk,5,125,625.00
+2022-07-04,East,Jones,Pen Set,62,4.99,309.38
+2022-07-21,Central,Morgan,Pen Set,55,12.49,686.95
+2022-08-07,Central,Kivell,Pen Set,42,23.95,1005.90
+2022-08-24,West,Sorvino,Desk,3,275,825.00
+2022-09-10,Central,Gill,Pencil,7,1.29,9.03
+2022-09-27,West,Sorvino,Pen,76,1.99,151.24
+2022-10-14,West,Thompson,Binder,57,19.99,1139.43
+2022-10-31,Central,Andrews,Pencil,14,1.29,18.06
+2022-11-17,Central,Jardine,Binder,11,4.99,54.89
+2022-12-04,Central,Jardine,Binder,94,19.99,1879.06
+2022-12-21,Central,Andrews,Binder,28,4.99,139.72`;
+
+  // ── COMPUTE STATS ──
+  const rows = rawData.trim().split('\n').slice(1).map(r => {
+    const [OrderDate,Region,Rep,Item,Units,UnitCost,Total] = r.split(',');
+    return { OrderDate, Region, Rep, Item, Units: +Units, UnitCost: +UnitCost, Total: +Total };
+  });
+  const totalRev = rows.reduce((s, r) => s + r.Total, 0);
+  document.getElementById('stat-revenue').textContent = '$' + totalRev.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const byItem = {}, byRep = {};
+  rows.forEach(r => {
+    byItem[r.Item] = (byItem[r.Item]||0) + r.Total;
+    byRep[r.Rep]   = (byRep[r.Rep]||0)   + r.Total;
+  });
+  document.getElementById('stat-topitem').textContent = Object.entries(byItem).sort((a,b)=>b[1]-a[1])[0][0];
+  document.getElementById('stat-toprep').textContent  = Object.entries(byRep).sort((a,b)=>b[1]-a[1])[0][0];
+
+  // ── SHARED CONFIG ──
+  const dataSource = { "values": rawData, "format": {"type": "csv"} };
+  const sharedConfig = {
+    "view": {"stroke": "transparent"},
+    "background": "transparent",
+    "font": "DM Sans",
+    "axis": {
+      "domainColor": "#d6d1c8", "tickColor": "#d6d1c8", "gridColor": "#ede9e1",
+      "labelFont": "DM Sans", "labelFontSize": 11,
+      "titleFont": "DM Sans", "titleFontWeight": "600", "titleFontSize": 12, "titleColor": "#6b6560"
+    },
+    "legend": { "labelFont": "DM Sans", "titleFont": "DM Sans", "labelFontSize": 11, "titleFontSize": 11 },
+    "header": { "labelFont": "DM Sans", "titleFont": "DM Sans", "labelFontSize": 11, "labelFontWeight": "600" }
+  };
+
+  // ── 1. DONUT ──
+  vegaEmbed('#donut-inner', {
+    "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+    "data": dataSource,
+    "width": 320, "height": 320,
+    "params": [{"name": "hover", "select": {"type": "point", "on": "mouseover", "clear": "mouseout"}}],
+    "mark": {"type": "arc", "innerRadius": 80, "stroke": "#fff", "strokeWidth": 3},
+    "encoding": {
+      "theta": {"field": "Total", "type": "quantitative", "aggregate": "sum"},
+      "color": {"field": "Rep", "type": "nominal", "scale": {"scheme": "tableau20"},
+                "legend": {"title": "Sales Rep", "orient": "right"}},
+      "radius": {"condition": {"param": "hover", "empty": false, "value": 165}, "value": 148},
+      "opacity": {"condition": {"param": "hover", "empty": false, "value": 1}, "value": 0.82},
+      "tooltip": [
+        {"field": "Rep", "type": "nominal", "title": "Rep"},
+        {"field": "Total", "type": "quantitative", "aggregate": "sum", "format": "$,.2f", "title": "Revenue"}
+      ]
+    },
+    "config": sharedConfig
+  });
+
+  // ── 2. STREAMGRAPH ──
+  vegaEmbed('#stream-inner', {
+    "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+    "data": dataSource,
+    "width": 560, "height": 300,
+    "params": [{"name": "grid", "select": {"type": "interval", "encodings": ["x"]}, "bind": "scales"}],
+    "mark": {"type": "area", "interpolate": "monotone"},
+    "encoding": {
+      "x": {"field": "OrderDate", "type": "temporal", "timeUnit": "yearmonth",
+            "axis": {"grid": false, "title": "Month / Year", "format": "%b %Y", "labelAngle": -30}},
+      "y": {"field": "Total", "type": "quantitative", "aggregate": "sum", "stack": "center", "axis": null},
+      "color": {"field": "Item", "type": "nominal", "scale": {"scheme": "set2"}, "legend": {"title": "Item", "orient": "right"}},
+      "tooltip": [
+        {"field": "OrderDate", "type": "temporal", "timeUnit": "yearmonth", "format": "%b %Y", "title": "Month"},
+        {"field": "Item", "type": "nominal", "title": "Item"},
+        {"field": "Total", "aggregate": "sum", "type": "quantitative", "format": "$,.2f", "title": "Revenue"}
+      ]
+    },
+    "config": sharedConfig
+  });
+
+  // ── 3. TRELLIS HISTOGRAM ──
+  vegaEmbed('#trellis-inner', {
+    "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+    "data": dataSource,
+    "facet": {"column": {"field": "Item", "type": "nominal", "header": {"titleOrient": "bottom", "labelOrient": "bottom"}}},
+    "spec": {
+      "width": 140, "height": 200,
+      "layer": [
+        {
+          "mark": {"type": "bar", "cornerRadiusTop": 4, "color": "#4c78a8"},
+          "encoding": {
+            "x": {"field": "Units", "type": "quantitative", "bin": {"maxbins": 10}, "title": "Units"},
+            "y": {"aggregate": "count", "type": "quantitative", "title": "Count"},
+            "opacity": {"value": 0.85},
+            "tooltip": [
+              {"field": "Units", "type": "quantitative", "bin": true, "title": "Units range"},
+              {"aggregate": "count", "type": "quantitative", "title": "Frequency"}
+            ]
+          }
+        },
+        {
+          "mark": {"type": "rule", "size": 2.5, "strokeDash": [6, 4], "color": "#e8562a"},
+          "encoding": {
+            "x": {"aggregate": "mean", "field": "Units", "type": "quantitative"},
+            "tooltip": [{"aggregate": "mean", "field": "Units", "type": "quantitative", "title": "Mean Units", "format": ".1f"}]
+          }
+        }
+      ]
+    },
+    "config": sharedConfig
+  });
+
+  // ── 4. SCATTERPLOT (brush to highlight, click to select region) ──
+  vegaEmbed('#scatter-inner', {
+    "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+    "data": dataSource,
+    "width": 560, "height": 320,
+    "params": [
+      {"name": "brush", "select": "interval"},
+      {"name": "clicked", "select": {"type": "point", "fields": ["Item"], "on": "click"}}
+    ],
+    "mark": {"type": "circle", "stroke": "#fff", "strokeWidth": 1.5},
+    "encoding": {
+      "x": {"field": "Units", "type": "quantitative", "scale": {"zero": false}, "title": "Units Sold"},
+      "y": {"field": "Total", "type": "quantitative", "axis": {"format": "$,.0f"}, "scale": {"zero": false}, "title": "Revenue ($)"},
+      "color": {
+        "condition": {"param": "brush", "field": "Region", "type": "nominal",
+                      "scale": {"range": ["#e8562a","#2a7ae8","#2aad7a"]}, "legend": {"title": "Region"}},
+        "value": "#d6d1c8"
+      },
+      "size": {
+        "condition": [
+          {"param": "clicked", "empty": false, "value": 280},
+          {"param": "brush",   "empty": false, "value": 150}
+        ],
+        "value": 80
+      },
+      "stroke": {
+        "condition": {"param": "clicked", "empty": false, "value": "#0f0e17"},
+        "value": "#fff"
+      },
+      "strokeWidth": {
+        "condition": {"param": "clicked", "empty": false, "value": 2.5},
+        "value": 1.5
+      },
+      "opacity": {
+        "condition": [
+          {"param": "clicked", "empty": false, "value": 1},
+          {"param": "brush",   "empty": false, "value": 1}
+        ],
+        "value": {"expr": "length(data('clicked_store')) == 0 && length(data('brush_store')) == 0 ? 1 : 0.15"}
+      },
+      "tooltip": [
+        {"field": "Rep",    "title": "Rep"},
+        {"field": "Region", "title": "Region"},
+        {"field": "Item",   "title": "Item"},
+        {"field": "Units",  "title": "Units"},
+        {"field": "Total",  "type": "quantitative", "format": "$,.2f", "title": "Revenue"}
+      ]
+    },
+    "config": sharedConfig
+  });
+
+  // ── 5. BAR CHART (click to select) ──
+  vegaEmbed('#bar-inner', {
+    "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+    "data": dataSource,
+    "width": 420, "height": 280,
+    "params": [{"name": "sel", "select": {"type": "point", "fields": ["Region"]}}],
+    "mark": {"type": "bar", "cornerRadiusEnd": 5},
+    "encoding": {
+      "x": {"field": "Region", "type": "nominal", "axis": {"labelAngle": 0}, "title": "Region"},
+      "y": {"field": "Total", "aggregate": "sum", "type": "quantitative",
+            "axis": {"format": "$,.0f"}, "title": "Total Revenue ($)"},
+      "color": {"field": "Region", "type": "nominal", "legend": null,
+                "scale": {"range": ["#e8562a","#2a7ae8","#2aad7a"]}},
+      "opacity": {"condition": {"param": "sel", "empty": false, "value": 1}, "value": 0.45},
+      "tooltip": [
+        {"field": "Region"},
+        {"field": "Total", "aggregate": "sum", "format": "$,.2f", "title": "Revenue"}
+      ]
+    },
+    "config": sharedConfig
+  });
+
+  // ── DASHBOARD ──
+  const dashSpec = {
+    "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+    "title": {"text": "Sales Dashboard", "anchor": "middle", "fontSize": 20,
+              "font": "Playfair Display, serif", "fontWeight": "700", "offset": 16},
+    "data": dataSource,
+    "params": [
+      {"name": "Global_Region",
+       "bind": {"input": "select",
+                "options": [null, "Central", "East", "West"],
+                "labels":  ["All Regions", "Central", "East", "West"],
+                "name": "Filter by Region: "}}
+    ],
+    "transform": [{"filter": "Global_Region == null || datum.Region == Global_Region"}],
+    "spacing": 36,
+    "resolve": {"scale": {"color": "independent"}},
+    "vconcat": [
+      {
+        "hconcat": [
+          {
+            "title": {"text": "Revenue by Rep", "font": "DM Sans", "fontWeight": "600"},
+            "width": 280, "height": 280,
+            "params": [{"name": "hover_d", "select": {"type": "point", "on": "mouseover", "clear": "mouseout"}}],
+            "mark": {"type": "arc", "innerRadius": 65, "stroke": "#fff", "strokeWidth": 2},
+            "encoding": {
+              "theta": {"field": "Total", "type": "quantitative", "aggregate": "sum"},
+              "color": {"field": "Rep", "type": "nominal", "scale": {"scheme": "tableau20"}, "legend": {"title": "Rep"}},
+              "radius": {"condition": {"param": "hover_d", "empty": false, "value": 145}, "value": 130},
+              "opacity": {"condition": {"param": "hover_d", "empty": false, "value": 1}, "value": 0.82},
+              "tooltip": [{"field": "Rep"}, {"field": "Total", "aggregate": "sum", "format": "$,.2f", "title": "Revenue"}]
+            }
+          },
+          {
+            "title": {"text": "Revenue Streams over Time", "font": "DM Sans", "fontWeight": "600"},
+            "width": 480, "height": 280,
+            "params": [{"name": "grid_d", "select": {"type": "interval", "encodings": ["x"]}, "bind": "scales"}],
+            "mark": {"type": "area", "interpolate": "monotone"},
+            "encoding": {
+              "x": {"field": "OrderDate", "type": "temporal", "timeUnit": "yearmonth",
+                    "axis": {"grid": false, "title": "Date", "format": "%b %Y", "labelAngle": -30}},
+              "y": {"field": "Total", "type": "quantitative", "aggregate": "sum", "stack": "center", "axis": null},
+              "color": {"field": "Item", "type": "nominal", "scale": {"scheme": "set2"}, "legend": {"title": "Item"}},
+              "tooltip": [
+                {"field": "OrderDate", "type": "temporal", "timeUnit": "yearmonth", "format": "%b %Y"},
+                {"field": "Item"},
+                {"field": "Total", "aggregate": "sum", "format": "$,.2f", "title": "Revenue"}
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "title": {"text": "Units Distribution per Item", "font": "DM Sans", "fontWeight": "600"},
+        "facet": {"column": {"field": "Item", "type": "nominal", "header": {"labelOrient": "bottom"}}},
+        "spec": {
+          "width": 125, "height": 150,
+          "layer": [
+            {
+              "mark": {"type": "bar", "cornerRadiusTop": 3, "color": "#4c78a8"},
+              "encoding": {
+                "x": {"field": "Units", "type": "quantitative", "bin": {"maxbins": 10}, "title": "Units"},
+                "y": {"aggregate": "count", "type": "quantitative", "title": "Count"},
+                "opacity": {"value": 0.85},
+                "tooltip": [
+                  {"field": "Units", "type": "quantitative", "bin": true, "title": "Units range"},
+                  {"aggregate": "count", "type": "quantitative", "title": "Frequency"}
+                ]
+              }
+            },
+            {
+              "mark": {"type": "rule", "size": 2, "strokeDash": [5, 4], "color": "#e8562a"},
+              "encoding": {
+                "x": {"aggregate": "mean", "field": "Units", "type": "quantitative"},
+                "tooltip": [{"aggregate": "mean", "field": "Units", "title": "Mean Units", "format": ".1f"}]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "hconcat": [
+          {
+            "title": {"text": "Units vs Revenue — Drag to Filter →", "font": "DM Sans", "fontWeight": "600"},
+            "width": 360, "height": 260,
+            "params": [{"name": "brush_d", "select": "interval"}],
+            "mark": {"type": "circle", "size": 100, "stroke": "#fff", "strokeWidth": 1.5},
+            "encoding": {
+              "x": {"field": "Units", "type": "quantitative", "scale": {"zero": false}, "title": "Units Sold"},
+              "y": {"field": "Total", "type": "quantitative", "axis": {"format": "$,.0f"}, "scale": {"zero": false}, "title": "Revenue ($)"},
+              "color": {
+                "condition": {"param": "brush_d", "field": "Region", "type": "nominal",
+                              "scale": {"range": ["#e8562a","#2a7ae8","#2aad7a"]}},
+                "value": "#d6d1c8"
+              },
+              "size": {
+                "condition": {"param": "brush_d", "empty": false, "value": 130},
+                "value": 90
+              },
+              "tooltip": [{"field": "Rep"}, {"field": "Region"}, {"field": "Item"}, {"field": "Units"}, {"field": "Total", "format": "$,.2f", "title": "Revenue"}]
+            }
+          },
+          {
+            "title": {"text": "Revenue by Region (Brush Filter)", "font": "DM Sans", "fontWeight": "600"},
+            "width": 360, "height": 260,
+            "params": [{"name": "sel_d", "select": {"type": "point", "fields": ["Region"]}}],
+            "transform": [{"filter": {"param": "brush_d"}}],
+            "mark": {"type": "bar", "cornerRadiusEnd": 5},
+            "encoding": {
+              "x": {"field": "Region", "type": "nominal", "axis": {"labelAngle": 0}},
+              "y": {"field": "Total", "aggregate": "sum", "type": "quantitative",
+                    "axis": {"format": "$,.0f"}, "title": "Revenue ($)"},
+              "color": {"field": "Region", "type": "nominal", "legend": null,
+                        "scale": {"range": ["#e8562a","#2a7ae8","#2aad7a"]}},
+              "opacity": {"condition": {"param": "sel_d", "empty": false, "value": 1}, "value": 0.45},
+              "tooltip": [{"field": "Region"}, {"field": "Total", "aggregate": "sum", "format": "$,.2f", "title": "Revenue"}]
+            }
+          }
+        ]
+      }
+    ],
+    "config": sharedConfig
+  };
+
+  vegaEmbed('#vis-dashboard', dashSpec, {defaultStyle: true}).catch(console.error);
+
+  // ── SCROLL REVEAL ──
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.chart-card, .dashboard-card').forEach(el => observer.observe(el));
+
+  // ── ACTIVE NAV ──
+  const navLinks = document.querySelectorAll('.nav-link');
+  const sections = ['vis1','vis2','vis3','vis4','vis5','dashboard'];
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && window.scrollY >= el.offsetTop - 200) current = id;
+    });
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  });
+</script>
+</body>
+</html>
